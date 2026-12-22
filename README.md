@@ -1,6 +1,8 @@
 # 4EVER 💛 (VR4EVER)
 
-> A modern, self-hosted, full-stack relationship companion web app for couples, best friends, and siblings. Built independently with React 19, TypeScript, Tailwind CSS v4, Recharts, and Supabase.
+> **[Live demo](https://vr4ever.vercel.app)**
+>
+> A full-stack relationship companion web app for couples, best friends, and siblings. Built with React 19, TypeScript, Tailwind CSS v4, Recharts, and Supabase.
 
 ---
 
@@ -73,7 +75,7 @@
 - **Charts:** Recharts (Responsive Pie & Bar charts)
 - **Icons:** Lucide React
 - **Backend & Database:** Supabase (PostgreSQL with Row Level Security, Realtime channels, Storage)
-- **Offline / Zero-Config Fallback:** Synchronous local storage caching for immediate testing without backend dependencies.
+- **Local caching:** Browser local storage
 
 ---
 
@@ -82,12 +84,12 @@
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/your-username/vr4ever.git
-cd vr4ever
+git clone https://github.com/Rohith063/VR4EVER.git
+cd VR4EVER
 npm install
 ```
 
-### 2. Configure Environment Variables (Optional for Cloud Mode)
+### 2. Configure Environment Variables
 
 Create a `.env.local` file in the root directory:
 
@@ -96,7 +98,7 @@ VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
 ```
 
-> **Note:** Even without Supabase credentials, the app runs in **Demo / Zero-Config Mode** immediately with full functionality, storing all data in your browser's local storage.
+> **Note:** Use your own Supabase project. If these variables are missing, the app falls back to the default project set in `src/lib/supabase.ts`.
 
 ### 3. Database Migration (For Supabase Cloud)
 
@@ -122,27 +124,22 @@ npm run preview
 
 ---
 
-## 📦 Deployment to GitHub & Vercel / Netlify
+## 📦 Deploying to Vercel
 
-### Deploying to GitHub:
-```bash
-git init
-git add .
-git commit -m "feat: complete 4EVER self-hosted relationship platform"
-git branch -M main
-git remote add origin https://github.com/<your-username>/<your-repo-name>.git
-git push -u origin main
-```
-
-### Deploying to Vercel:
-1. Import your GitHub repository on [Vercel](https://vercel.com).
-2. Framework preset will automatically detect **Vite**.
-3. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to Environment Variables.
-4. Click **Deploy**!
+1. Import the repository on [Vercel](https://vercel.com). It detects **Vite** automatically.
+2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as environment variables.
+3. Click **Deploy**.
 
 ---
 
 ## 🔒 Privacy & Security
 
-- Row Level Security (RLS) guarantees that only paired partners can view and mutate their shared relationship records.
-- Location coordinates are only transmitted and visible when both partners explicitly toggle on location sharing.
+- `supabase-schema.sql` turns on Row Level Security for every table. Its policies limit messages, memories, expenses and other shared records to members of that relationship.
+- Location sharing can be paused from the location screen.
+- This is a learning project and has not had a security review, so please don't store sensitive information in it.
+
+---
+
+## 👤 About
+
+A personal project by [Rohith Renuguntla](https://github.com/Rohith063), built with the help of AI coding tools.
