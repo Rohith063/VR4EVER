@@ -51,21 +51,12 @@ const CMS_SESSION_KEY = '4ever_cms_session_v4';
 const CMS_USERS_CACHE_KEY = '4ever_cms_users_cache_v4';
 const CMS_POSTS_CACHE_KEY = '4ever_cms_posts_cache_v4';
 const CMS_RELS_CACHE_KEY = '4ever_cms_rels_cache_v4';
-const MASTER_ROOT_PIN = '4444';
 const MASTER_ROOT_PIN_KEY = '4ever_cms_master_pin_v1';
 
-// Default Super Admin Root Account
-const DEFAULT_ROOT_ADMIN: StaffMemberRecord = {
-  id: 'staff_super_admin',
-  name: 'Platform Root Administrator',
-  email: 'admin@4ever.app',
-  password: 'admin',
-  role: 'super_admin',
-  permissions: ['all'],
-  status: 'active',
-  created_at: new Date('2026-01-01').toISOString(),
-  last_login: new Date().toISOString(),
-};
+// This page is switched off: it has no route in App.tsx and sign-in always fails.
+// The old login was checked in the browser, so anyone could read or bypass it.
+// Before turning it back on, sign admins in with Supabase Auth and enforce the
+// admin role in the database with Row Level Security.
 
 export const AdminDashboardPage: React.FC = () => {
   // -------------------------------------------------------------
@@ -78,7 +69,7 @@ export const AdminDashboardPage: React.FC = () => {
     } catch {
       // ignore
     }
-    return [DEFAULT_ROOT_ADMIN];
+    return [];
   });
 
   const [currentStaff, setCurrentStaff] = useState<StaffMemberRecord | null>(() => {
@@ -198,9 +189,9 @@ export const AdminDashboardPage: React.FC = () => {
 
   // Master Admin Credentials & Password in Settings
   const [adminDisplayName, setAdminDisplayName] = useState(currentStaff?.name || 'Platform Root Administrator');
-  const [adminEmail, setAdminEmail] = useState(currentStaff?.email || 'admin@4ever.app');
+  const [adminEmail, setAdminEmail] = useState(currentStaff?.email || '');
   const [adminNewPassword, setAdminNewPassword] = useState('');
-  const [adminMasterPin, setAdminMasterPin] = useState(() => localStorage.getItem(MASTER_ROOT_PIN_KEY) || MASTER_ROOT_PIN);
+  const [adminMasterPin, setAdminMasterPin] = useState(() => localStorage.getItem(MASTER_ROOT_PIN_KEY) || '');
   const [adminSavedNotice, setAdminSavedNotice] = useState<string | null>(null);
   const [sqlCopiedNotice, setSqlCopiedNotice] = useState(false);
   const [editUserPassword, setEditUserPassword] = useState('');
@@ -562,45 +553,7 @@ export const AdminDashboardPage: React.FC = () => {
   // -------------------------------------------------------------
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    setLoginError('');
-
-    const query = loginIdentifier.trim().toLowerCase();
-    const secret = loginPassword.trim();
-    const activeMasterPin = localStorage.getItem(MASTER_ROOT_PIN_KEY) || MASTER_ROOT_PIN;
-    const rootAdmin = staffList.find((s) => s.role === 'super_admin') || DEFAULT_ROOT_ADMIN;
-
-    // 1. Check Root Master PIN or admin password
-    if (
-      secret === activeMasterPin ||
-      (query === 'admin' && (secret === rootAdmin.password || secret === 'admin')) ||
-      (query === rootAdmin.email.toLowerCase() && (secret === rootAdmin.password || secret === activeMasterPin))
-    ) {
-      const activeRoot = { ...rootAdmin, last_login: new Date().toISOString() };
-      setCurrentStaff(activeRoot);
-      confetti({ particleCount: 60, spread: 60, colors: ['#6366f1', '#a855f7', '#10b981'] });
-      return;
-    }
-
-    // 2. Check registered staff accounts
-    const matchedStaff = staffList.find(
-      (s) => s.email.toLowerCase() === query || s.name.toLowerCase() === query
-    );
-
-    if (matchedStaff) {
-      if (matchedStaff.status === 'suspended') {
-        setLoginError('This staff account has been suspended by the Super Admin.');
-        return;
-      }
-      if (matchedStaff.password === secret || secret === activeMasterPin) {
-        const updatedStaff = { ...matchedStaff, last_login: new Date().toISOString() };
-        setCurrentStaff(updatedStaff);
-        setStaffList((prev) => prev.map((s) => (s.id === updatedStaff.id ? updatedStaff : s)));
-        confetti({ particleCount: 60, spread: 60, colors: ['#6366f1', '#a855f7', '#10b981'] });
-        return;
-      }
-    }
-
-    setLoginError(`Invalid Staff Credentials or Master PIN. (Default PIN: ${activeMasterPin} or admin/admin)`);
+    setLoginError('Admin sign-in is switched off.');
   };
 
   const handleLogout = () => {
@@ -1035,6 +988,7 @@ export const AdminDashboardPage: React.FC = () => {
   // -------------------------------------------------------------
   const handleSaveAdminCredentials = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentStaff) return;
     setAdminSavedNotice(null);
 
     // 1. Update Master Root PIN
@@ -1044,10 +998,10 @@ export const AdminDashboardPage: React.FC = () => {
 
     // 2. Update staff object
     const updatedStaff: StaffMemberRecord = {
-      ...(currentStaff || DEFAULT_ROOT_ADMIN),
+      ...currentStaff,
       name: adminDisplayName.trim() || currentStaff?.name || 'Platform Root Administrator',
-      email: adminEmail.trim() || currentStaff?.email || 'admin@4ever.app',
-      password: adminNewPassword.trim() ? adminNewPassword.trim() : (currentStaff?.password || 'admin'),
+      email: adminEmail.trim() || currentStaff?.email || '',
+      password: adminNewPassword.trim() ? adminNewPassword.trim() : currentStaff.password,
       last_login: new Date().toISOString(),
     };
 
@@ -1358,7 +1312,7 @@ create policy "Requests are accessible" on public.relationship_requests for all 
                   type="text"
                   value={loginIdentifier}
                   onChange={(e) => setLoginIdentifier(e.target.value)}
-                  placeholder="admin@4ever.app or staff email"
+                  placeholder="Staff email"
                   required
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#1d222e] border border-[#2d3548] text-white text-sm focus:outline-none focus:border-indigo-500 placeholder-slate-500"
                 />
@@ -1375,14 +1329,10 @@ create policy "Requests are accessible" on public.relationship_requests for all 
                   type="password"
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="Enter PIN (e.g. 4444) or password"
+                  placeholder="Enter password"
                   required
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#1d222e] border border-[#2d3548] text-white text-sm focus:outline-none focus:border-indigo-500 placeholder-slate-500"
                 />
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-500 mt-1.5">
-                <span>Default Master PIN: <strong className="text-slate-300">4444</strong></span>
-                <span>Default Password: <strong className="text-slate-300">admin</strong></span>
               </div>
             </div>
 
@@ -2525,7 +2475,7 @@ create policy "Requests are accessible" on public.relationship_requests for all 
                         type="email"
                         value={adminEmail}
                         onChange={(e) => setAdminEmail(e.target.value)}
-                        placeholder="admin@4ever.app"
+                        placeholder="Staff email"
                         required
                         className="w-full px-3 py-2 rounded-xl bg-[#1d222e] border border-[#2d344d] text-white text-xs"
                       />
@@ -2546,13 +2496,13 @@ create policy "Requests are accessible" on public.relationship_requests for all 
                     </div>
 
                     <div>
-                      <label className="block text-slate-300 font-medium mb-1">Root Master PIN (Default: 4444)</label>
+                      <label className="block text-slate-300 font-medium mb-1">Root Master PIN</label>
                       <input
                         type="text"
                         maxLength={8}
                         value={adminMasterPin}
                         onChange={(e) => setAdminMasterPin(e.target.value)}
-                        placeholder="4444"
+                        placeholder="PIN"
                         className="w-full px-3 py-2 rounded-xl bg-[#1d222e] border border-[#2d344d] text-white text-xs font-mono font-bold tracking-widest"
                       />
                       <span className="text-[10px] text-slate-500">Instant 1-click root bypass PIN for emergency access</span>

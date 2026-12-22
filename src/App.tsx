@@ -33,7 +33,6 @@ import { NotesPage } from './pages/NotesPage';
 import { AuthPage } from './pages/AuthPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { SettingsPage } from './pages/SettingsPage';
-import { AdminDashboardPage } from './pages/AdminDashboardPage';
 
 const AppLayout: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
@@ -43,11 +42,8 @@ const AppLayout: React.FC = () => {
 
   const [hubOpen, setHubOpen] = useState(false);
 
-  // Allow admin and auth routes anytime
-  const isAdminRoute = location.pathname.startsWith('/admin');
-
   // Loading spinner
-  if ((authLoading || relLoading) && !isAdminRoute) {
+  if (authLoading || relLoading) {
     return (
       <div className="min-h-screen bg-[#0c0d11] flex flex-col items-center justify-center space-y-4">
         <div className="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-300 animate-pulse shadow-xl shadow-amber-500/20">
@@ -60,8 +56,8 @@ const AppLayout: React.FC = () => {
     );
   }
 
-  // Not logged in -> redirect to auth (unless admin)
-  if (!user && location.pathname !== '/auth' && !isAdminRoute) {
+  // Not logged in -> redirect to auth
+  if (!user && location.pathname !== '/auth') {
     return <Navigate to="/auth" replace />;
   }
 
@@ -73,30 +69,25 @@ const AppLayout: React.FC = () => {
   const isAuthPage = location.pathname === '/auth';
 
   return (
-    <div
-      className={`min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200 ${
-        isAdminRoute ? 'bg-[#101217]' : 'app-container bg-[#0c0d11] text-white'
-      }`}
-    >
+    <div className="min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200 app-container bg-[#0c0d11] text-white">
       {/* Couple Passcode Lock Screen (if enabled) */}
-      {!isAdminRoute && <AppLockModal />}
+      <AppLockModal />
 
       {/* Global Navbar */}
-      {!isAuthPage && !isAdminRoute && (
+      {!isAuthPage && (
         <Navbar onOpenHub={() => setHubOpen(true)} />
       )}
 
       {/* Main Content Area */}
       <main
         className={`flex-1 ${
-          !isAuthPage && !isAdminRoute ? 'max-w-7xl w-full mx-auto px-4 sm:px-6 pb-24 lg:pb-8' : ''
+          !isAuthPage ? 'max-w-7xl w-full mx-auto px-4 sm:px-6 pb-24 lg:pb-8' : ''
         }`}
       >
         <Routes>
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/onboarding" element={<OnboardingPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/admin" element={<AdminDashboardPage />} />
 
           <Route
             path="/"
@@ -123,7 +114,7 @@ const AppLayout: React.FC = () => {
       </main>
 
       {/* Mobile Bottom Navigation */}
-      {!isAuthPage && !isAdminRoute && <BottomNav onOpenHub={() => setHubOpen(true)} />}
+      {!isAuthPage && <BottomNav onOpenHub={() => setHubOpen(true)} />}
 
       {/* Global Space Hub Launcher Modal */}
       <SpaceHubModal isOpen={hubOpen} onClose={() => setHubOpen(false)} />
